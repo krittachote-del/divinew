@@ -27,7 +27,12 @@ import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.phys.AABB;
+import com.example.divine.network.DivineNetwork;
+import com.example.divine.network.HeavenPacket;
+import net.minecraftforge.network.PacketDistributor;
+import org.joml.Vector3f;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -52,6 +57,11 @@ public class DivineEntity extends Monster {
     private static final int DESCENT_TICKS = 140;
     private static final double SKY = 80.0D;
     private static final double TELEPORT_LIMIT = 30_000_000.0D;
+    private static final int HEAVEN_TICKS = 240;
+    private static final Vector3f GOLD = new Vector3f(1.0F, 0.84F, 0.2F);
+    private static final Vector3f BLUE = new Vector3f(0.3F, 0.7F, 1.0F);
+    private static final Vector3f WHITE = new Vector3f(1.0F, 1.0F, 1.0F);
+    private static final Vector3f[] PALETTE = {GOLD, BLUE, WHITE};
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.literal("DIVINE").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
@@ -156,6 +166,9 @@ public class DivineEntity extends Monster {
             return;
         }
 
+        if (this.tickCount % 15 == 0) {
+            coloredBolt(server);
+        }
         fallingEyes(server);
         glow(server);
 
@@ -212,6 +225,7 @@ public class DivineEntity extends Monster {
         if (!started) {
             started = true;
             this.setNoAi(true);
+            sendHeaven(server);
             groundY = this.getY();
             descentX = this.getX();
             descentZ = this.getZ();
@@ -225,10 +239,8 @@ public class DivineEntity extends Monster {
         this.setDeltaMovement(Vec3.ZERO);
 
         ring(server, groundY + SKY, descentX, descentZ, 6.0D + 40.0D * t, 48);
-        if (descentTicks % 20 == 0) {
-            double a = this.random.nextDouble() * Math.PI * 2.0D;
-            double d = this.random.nextDouble() * 8.0D;
-            strike(server, descentX + Math.cos(a) * d, groundY, descentZ + Math.sin(a) * d);
+        if (descentTicks % 3 == 0) {
+            coloredBolt(server);
         }
 
         descentTicks++;
@@ -482,6 +494,34 @@ public class DivineEntity extends Monster {
                     cx + radius * r * Math.cos(theta), cy + radius * y, cz + radius * r * Math.sin(theta),
                     1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
+    }
+
+    /** Tells every player in this level that the heavens are open for HEAVEN_TICKS. */
+    private void sendHeaven(ServerLevel server) {
+        long end = server.getGameTime() + HEAVEN_TICKS;
+        for (ServerPlayer player : server.players()) {
+            DivineNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new HeavenPacket(end));
+        }
+    }
+
+    /** A jagged lightning bolt from the sky, drawn as gold, blue or white dust particles. */
+    private void coloredBolt(ServerLevel server) {
+        double a = this.random.nextDouble() * Math.PI * 2.0D;
+        double d = this.random.nextDouble() * 48.0D;
+        double x = this.getX() + Math.cos(a) * d;
+        double z = this.getZ() + Math.sin(a) * d;
+        double top = groundY + 90.0D;
+        double jx = 0.0D;
+        double jz = 0.0D;
+        for (int i = 0; i <= 40; i++) {
+            double y = top - i * (90.0D / 40.0D);
+            jx = (jx + (this.random.nextDouble() - 0.5D) * 0.8D) * 0.85D;
+            jz = (jz + (this.random.nextDouble() - 0.5D) * 0.8D) * 0.85D;
+            Vector3f color = PALETTE[this.random.nextInt(PALETTE.length)];
+            server.sendParticles(new DustParticleOptions(color, 1.4F),
+                    x + jx, y, z + jz, 2, 0.05D, 0.05D, 0.05D, 0.0D);
+        }
+        strike(server, x, groundY, z);
     }
 
     private void strike(ServerLevel server, double x, double y, double z) {

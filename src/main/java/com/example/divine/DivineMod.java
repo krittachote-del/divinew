@@ -1,6 +1,7 @@
 package com.example.divine;
 
 import com.example.divine.entity.DivineEntity;
+import com.example.divine.network.DivineNetwork;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
@@ -35,6 +36,7 @@ public class DivineMod {
                     DIVINE, 0xFFFFFF, 0xFFD700, new Item.Properties()));
 
     public DivineMod() {
+        DivineNetwork.register();
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITY_TYPES.register(bus);
         ITEMS.register(bus);
