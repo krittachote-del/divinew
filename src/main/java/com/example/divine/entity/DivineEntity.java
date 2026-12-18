@@ -4,6 +4,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -63,6 +66,7 @@ public class DivineEntity extends Monster {
     private static final Vector3f WHITE = new Vector3f(1.0F, 1.0F, 1.0F);
     private static final Vector3f[] PALETTE = {GOLD, BLUE, WHITE};
 
+    private final Level spawnLevel;
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.literal("DIVINE").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
             BossEvent.BossBarColor.YELLOW,
@@ -95,6 +99,7 @@ public class DivineEntity extends Monster {
 
     public DivineEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        this.spawnLevel = level;
         this.moveControl = new FlyingMoveControl(this, 10, true);
         this.navigation = new FlyingPathNavigation(this, level);
         this.xpReward = 0;
@@ -152,7 +157,7 @@ public class DivineEntity extends Monster {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!(this.level instanceof ServerLevel server)) {
+        if (!(this.spawnLevel instanceof ServerLevel server)) {
             return;
         }
 
@@ -501,6 +506,11 @@ public class DivineEntity extends Monster {
         long end = server.getGameTime() + HEAVEN_TICKS;
         for (ServerPlayer player : server.players()) {
             DivineNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new HeavenPacket(end));
+            player.connection.send(new ClientboundSetTitlesAnimationPacket(10, HEAVEN_TICKS - 40, 30));
+            player.connection.send(new ClientboundSetTitleTextPacket(
+                    Component.literal("DIVINE IS COMING TO WORLD").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(
+                    Component.literal("ERROR 0x7FFFFFFF : THE WORLD AWAITS JUDGEMENT").withStyle(ChatFormatting.YELLOW)));
         }
     }
 
