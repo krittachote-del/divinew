@@ -3,10 +3,10 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-group = 'com.example.divine'
+group = 'com.example.ascendant'
 version = '1.0.0'
 base {
-    archivesName = 'divine'
+    archivesName = 'ascendant'
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -20,7 +20,7 @@ minecraft {
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
             mods {
-                divine {
+                ascendant {
                     source sourceSets.main
                 }
             }
@@ -30,7 +30,7 @@ minecraft {
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
             mods {
-                divine {
+                ascendant {
                     source sourceSets.main
                 }
             }
