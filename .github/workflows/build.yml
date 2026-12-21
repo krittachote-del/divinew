@@ -1,4 +1,4 @@
-name: Build Divine
+name: Build Ascendant
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Get mod source
         uses: actions/checkout@v4
@@ -17,27 +18,27 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Download Forge MDK 1.20.1
+      - name: Download Forge MDK
         run: |
           curl -L -o mdk.zip https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.2.0/forge-1.20.1-47.2.0-mdk.zip
           mkdir forge
           unzip -q mdk.zip -d forge
 
-      - name: Put mod files into the MDK
+      - name: Copy mod files
         run: |
           rm -rf forge/src
           cp -r src forge/src
           cp build.gradle forge/build.gradle
 
-      - name: Build
+      - name: Build Mod
         working-directory: forge
         run: |
           chmod +x gradlew
           ./gradlew build --no-daemon
 
-      - name: Upload Mod
+      - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Divine-Mod
-          path: '**/build/libs/*.jar'
+          name: Ascendant-Mod
+          path: forge/build/libs/*.jar
           if-no-files-found: error
